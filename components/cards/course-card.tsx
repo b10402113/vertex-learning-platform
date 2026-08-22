@@ -3,6 +3,7 @@ import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge";
 import { Clock, Layers } from "lucide-react";
 import Link from "next/link";
+import { type ReactNode } from "react";
 
 interface CourseCardProps {
   title: string;
@@ -12,6 +13,7 @@ interface CourseCardProps {
   moduleCount: number;
   href: string;
   logoInitial?: string;
+  logo?: ReactNode;
   className?: string;
 }
 
@@ -23,13 +25,18 @@ export function CourseCard({
   moduleCount,
   href,
   logoInitial = "V",
+  logo,
   className,
 }: CourseCardProps) {
   return (
     <Card className={cn("flex flex-col", className)}>
       <CardHeader>
-        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-md bg-neutral-900 text-white text-body font-semibold">
-          {logoInitial}
+        <div className="mb-3 flex h-10 w-10 items-center justify-center overflow-hidden rounded-md">
+          {logo ?? (
+            <div className="flex h-full w-full items-center justify-center bg-neutral-900 text-white text-body font-semibold">
+              {logoInitial}
+            </div>
+          )}
         </div>
         <h3 className="text-heading-3 text-neutral-900">{title}</h3>
       </CardHeader>

@@ -1,162 +1,126 @@
-# Implementation prompt: Vertex home page
+# Implementation prompt: Vertex Home Page
 
 ## Goal
 
-Reproduce `design/vertex-home.png` as the site's home route (`/`), replacing the Create Next App
-boilerplate in `app/page.tsx`. Presentational only: no Sanity, no Clerk, no PostHog, no data
-fetching. Course content is a local placeholder array shaped so it can be swapped for a GROQ fetch
-later without touching the markup.
+Implement the Vertex marketing home page at `/` from `design/vertex-home.png`, reusing the existing design-system components and Tailwind tokens. The page is presentational: hero, three featured course cards, and a footer banner. Course data is static sample data for this visual build.
 
 ## Skills and docs read
 
-- `AGENTS.md` — §3 UI work (reference image is the source of truth, reuse existing components,
-  responsive down to mobile), §5 structure (pages are read-only display), §13 checks, §14.
-- `node_modules/next/dist/docs/01-app/01-getting-started/03-layouts-and-pages.md` — App Router page
-  conventions, `PageProps`/`LayoutProps` global helpers, `<Link>` for navigation.
-- `node_modules/next/dist/docs/01-app/01-getting-started/` index — confirmed 12-images / 13-fonts /
-  11-css conventions already applied by the design-system task still hold.
-- No Sanity/Clerk/PostHog/Context skill applies: nothing here talks to a datastore or an LLM.
+- `AGENTS.md` — §3 (reproduce the reference image exactly), §5 (web workspace, presentational page), §7 (no custom player, no chatbox), §13 (checks), §14 (keep it small).
+- `node_modules/next/dist/docs/01-app/01-getting-started/07-loading-data.md` — server components can be async; this page does not fetch yet.
+- `node_modules/next/dist/docs/01-app/01-getting-started/03-pages.md` — `page.tsx` at the app root is `/`.
 
 ## Code inspected
 
-- `app/globals.css` — Tailwind v4 `@theme` tokens (primary/neutral/surface, radius, shadows) and the
-  `@utility` type scale (`text-display-1`, `text-heading-3`, `text-body`, `text-small`, …).
-- `app/layout.tsx` — Inter + Playfair wired as `--font-inter` / `--font-playfair`; body is
-  `min-h-full flex flex-col`, so a page can own the full column height.
-- `app/page.tsx` — CNA boilerplate, to be replaced entirely.
-- `components/nav/navbar.tsx` — logo + `Courses` / `My Learning` links, `activeHref`, focus rings.
-- `components/brand/logo.tsx` — `Logo` / `LogoMark`, sized by prop.
-- `components/ui/button.tsx` — `Button` / `ButtonLink`, variants primary/secondary/tertiary/text,
-  sizes `lg` (h-11, 16px) and `md`, optional trailing `icon`.
-- `components/ui/search-input.tsx` — h-11 search field with leading icon and `⌘ K` kbd hint.
-- `components/ui/card.tsx` — `Card` (white, neutral border, 16px radius, sm shadow) + `CardFooter`.
-- `components/cards/course-card.tsx` — horizontal layout: logo tile left of a sans title, meta row
-  (level / duration / modules) with lucide icons.
-- `lib/utils.ts` — `cn()`.
-- `prompts/design-system.md` — the conventions this build must stay inside (tokens over hex,
-  server components by default, lucide icons, lookup-map variants, no `cva`).
-
-## Measurements taken from the reference
-
-Sampled from `design/vertex-home.png` (1024×1536) and treated as 1:1 CSS px.
-
-- Framed content column: vertical hairlines at x≈33 and x≈990 → **960px column**, centered, with
-  diagonally striped gutters filling the rest of the viewport.
-- Header: 96px tall, bottom hairline, 40px horizontal padding, avatar 48px.
-- Eyebrow pill: 210×40, ~11px uppercase, ~0.12em tracking, primary-500 on a near-white fill.
-- Hero heading: Playfair bold ~60px / 74px line height, two lines, centered.
-- Hero subtitle: ~18px / 33px, two lines, neutral-500.
-- CTA: 230×64, radius 12, ~17px label + 20px arrow.
-- Search field: 750×88, radius 12, 40px padding, ~18px placeholder, `⌘ K` kbd at the right.
-- Full-bleed hairline between hero and courses (y≈742).
-- Section content padding: 48px (cards start at x=82). "All Courses" ≈30px Playfair bold;
-  "View all courses →" primary-500, ~15px.
-- Cards: 3 across, ~276px wide, ~20px gap, 373px tall, 28px padding, 72px logo tile (radius 16)
-  above a ~22px Playfair title, ~15px/25px description, hairline divider, meta row (16px icons,
-  12px labels).
-- Footer note: centered star + ~17px label with a hairline running out to both edges.
-- Bottom decoration: two clusters of blurred orange bars fading upward, cropped by the page edge.
+- `app/page.tsx` — current Create-Next-App boilerplate; will be replaced.
+- `app/layout.tsx` — already loads Inter + Playfair Display as CSS variables; body is `min-h-screen`.
+- `app/globals.css` — design tokens and type utilities are already in place.
+- `components/brand/logo.tsx` — orange triangle mark + "Vertex" wordmark.
+- `components/nav/navbar.tsx` — logo left, Courses / My Learning links, active state.
+- `components/ui/button.tsx` — primary/secondary/tertiary/text variants.
+- `components/ui/search-input.tsx` — search icon, input, ⌘K chip.
+- `components/cards/course-card.tsx` — square dark logo tile, title, description, meta row.
+- `components/ui/card.tsx` — Card/Header/Content/Footer primitives used by CourseCard.
+- `lib/utils.ts` — `cn()` helper.
+- `package.json` — Next 16.3.2, React 19.2.8, Tailwind v4, lucide-react.
 
 ## Decisions and assumptions
 
-1. **Warm canvas as new tokens, existing system untouched.** Both reference images sit on a warm
-   off-white (#FBF8F5) with warm hairlines (≈#F0E7E0), while the documented system's Neutral 50 is
-   the cool #FAFAFC. Rather than redefine `--color-background` (section 01 of the design-system
-   sheet documents it), add `--color-canvas: #fbf8f5` and `--color-canvas-line: #f0e7e0` to
-   `@theme` and apply them at the home page frame. `/design-system` is unaffected.
-2. **Primary stays `#F97316`.** The CTA samples as a slightly muted coral in the PNG render, but the
-   design-system sheet documents Primary 500 = #F97316 in text. The token wins; no new orange.
-3. **Existing components are extended, not duplicated.**
-   - `Button`/`ButtonLink` gain a `size="xl"` (h-16, px-7, 17px) for the hero CTA.
-   - `SearchInput` gains `size?: "md" | "lg"`; `lg` is the 88px hero field (larger icon, 18px
-     placeholder, same markup and a11y).
-   - `CourseCard` gains `layout?: "row" | "stacked"`; `stacked` is the home card (logo tile above,
-     Playfair title, divider above the meta row). `row` stays the current default so
-     `/design-system` renders unchanged.
-4. **New, genuinely missing pieces** (nothing in the library covers them):
-   - `components/layout/page-frame.tsx` — the 960px column, its side hairlines, and the striped
-     gutters (CSS `repeating-linear-gradient`, no image).
-   - `components/layout/site-header.tsx` — composes the existing `Navbar` with the right-side
-     actions (notification bell, avatar).
-   - `components/ui/avatar.tsx` — circular avatar; renders initials on a neutral fill.
-   - `components/brand/course-marks.tsx` — inline SVG marks for Next.js, Docker and TypeScript.
-   - `components/home/hero.tsx`, `components/home/chart-decoration.tsx` — the two composed sections
-     that only the home page uses.
-5. **Avatar is initials, not a photo.** The reference shows a user photo; there is no such asset in
-   the repo and the real one will come from Clerk's `<UserButton />` later. A neutral initials
-   avatar of the same 48px circle is the placeholder. Flagged for the user.
-6. **The Docker mark is an approximation.** Hand-authored simplified whale + container stack in
-   Docker blue, since no brand asset exists and the PNG is too low-res to trace. Flagged.
-7. **Placeholder data lives in `app/page.tsx`** as a typed `const courses` using the three cards from
-   the reference verbatim, so the later swap is a single `await` at the top of the component.
-8. **Everything is a server component.** No `"use client"`; the search field is an uncontrolled
-   native input and the `⌘ K` shortcut is a visual hint only (real behaviour ships with search).
-9. **The bell is presentational** per AGENTS.md §7 (notifications have no backend); it renders as a
-   button with an accessible label and no handler.
-10. **Nav/CTA hrefs** point at `/courses` (Explore Courses, View all courses) and `/my-learning`.
-    Those routes do not exist yet, so they will 404 until built — expected, not a regression.
-11. **The bottom bar decoration is `aria-hidden`** and built from divs with a vertical gradient and
-    blur, matching the two-cluster rhythm in the reference. It is cropped by section overflow.
+1. **Static sample data.** The image shows three specific courses (Next.js for Production, Docker Essentials, TypeScript Deep Dive). Those three are hardcoded in the page so the visual output matches the reference pixel-for-pixel. A later prompt will replace them with a Sanity fetch.
+2. **No auth state.** The header shows a notification bell and a user avatar. These are presentational only; Clerk wiring is out of scope here. The avatar is a generic placeholder with initials.
+3. **Header composition.** The existing `Navbar` is extended to add a right-hand slot for the bell + avatar, keeping the left logo + nav links. This matches the single-row header in the image.
+4. **CourseCard logo slot.** The card currently renders a dark square with a single letter. It gets a new optional `logo` prop (a `ReactNode`) that overrides `logoInitial`. The three sample cards pass small SVG logo illustrations so the tiles match the image (Next.js "N", Docker whale, TypeScript "TS").
+5. **Hero search input.** `SearchInput` gets a `size="lg"` prop that makes it 56px tall with `rounded-lg` and a larger search icon, matching the hero bar. The default `md` size stays unchanged for other uses.
+6. **Hero CTA.** The "Explore Courses" button uses the existing primary `Button` with a right arrow icon from `lucide-react`.
+7. **Decorative chart.** The orange bar-chart silhouette at the bottom is a small inline SVG component (`components/home/chart-decoration.tsx`) so it is resolution-independent and uses the primary token.
+8. **Section heading.** "All Courses" uses `text-display-2` (Playfair Display, 36/44 bold) per the existing type scale; "View all courses →" is a primary-500 text link.
+9. **Footer banner.** A centred row with a star icon and "New courses and lessons added every week." sits above the decorative chart.
+10. **Responsive.** Desktop is the source of truth. Below `md` the nav collapses to a hamburger-free simplified row (links remain visible but avatar/bell stay), the hero text stays centred, the search bar goes full width, and the course grid drops to one column.
+11. **Background.** The page background is `bg-white`; the hero area sits on the same white background as in the image (no contrasting band).
 
-## Files expected to change
+## Token values (already in `globals.css`)
 
-| File | Change |
-| --- | --- |
-| `app/globals.css` | add `--color-canvas`, `--color-canvas-line` |
-| `app/page.tsx` | replace boilerplate with the home page |
-| `components/layout/page-frame.tsx` | new |
-| `components/layout/site-header.tsx` | new |
-| `components/ui/avatar.tsx` | new |
-| `components/brand/course-marks.tsx` | new |
-| `components/home/hero.tsx` | new |
-| `components/home/chart-decoration.tsx` | new |
-| `components/ui/button.tsx` | add `xl` size |
-| `components/ui/search-input.tsx` | add `size` prop |
-| `components/cards/course-card.tsx` | add `stacked` layout |
+Use only tokens: `primary-500` `#F97316` for CTA and links, `neutral-900` for headings, `neutral-700` for body, `neutral-500` for meta, `neutral-200` for borders, `neutral-50` for the ⌘K chip, `radius-lg` `16px`, `radius-md` `12px`, `shadow-sm`, `font-display` (Playfair), `font-sans` (Inter).
 
-## Requirements
+## Files to create or change
 
-- Desktop matches the reference: layout, spacing, type, colour, and the framed column with striped
-  gutters.
-- Responsive with no horizontal scroll at 375px: grid goes 1 → 2 (md) → 3 (lg) columns; hero type
-  scales down; the frame's side hairlines and gutters collapse below 960px; header padding tightens
-  and the nav wraps; search and CTA go full width on small screens.
-- Tokens only — no raw hex in components beyond the brand marks' own colours.
-- Semantic landmarks (`<header>`, `<main>`, `<section>`) with headings in order; the decoration and
-  all icons are `aria-hidden`; the bell and search input keep accessible names; the existing
-  focus-ring convention is applied to every new interactive element.
-- No new dependencies.
+```
+app/page.tsx                              rewrite: full home page
+components/nav/navbar.tsx                 add right slot for bell + avatar
+components/ui/search-input.tsx            add size="lg" variant
+components/cards/course-card.tsx          add optional logo ReactNode prop
+components/home/chart-decoration.tsx      new: orange bar-chart SVG footer
+public/                                   no new image assets; logos are inline SVGs
+```
+
+## Requirements per region
+
+### Header
+
+- Full-width white bar, `border-b border-neutral-200`, height 64px, `px-6`.
+- Left: `Logo` (size 28), then `Courses` and `My Learning` links with the existing active-state logic. Active item defaults to `courses` on the home page.
+- Right: `Bell` icon (24px, `neutral-700`) with an `aria-label="Notifications"` button, then a circular avatar placeholder (32px, `bg-neutral-200`, initials "JD" in `text-small font-medium text-neutral-700`).
+
+### Hero
+
+- Vertical stack, centred, `pt-16 pb-12`.
+- Eyebrow badge: "INTELLIGENT LEARNING" — uppercase, `text-small font-semibold tracking-[0.15em] text-primary-500`.
+- Headline: "Search your learning in plain English." — `text-display-1 text-neutral-900 text-center max-w-2xl` (Playfair Display).
+- Subheadline: "Vertex understands what you want to learn and finds the exact lessons across all your courses." — `text-body-lg text-neutral-700 text-center max-w-xl`.
+- CTA: `Button variant="primary" size="lg"` with "Explore Courses" and `ArrowRight` icon. The button has `rounded-md`, primary-500 background, white text.
+- Search: `SearchInput size="lg" placeholder="Ask anything about your learning..."` with `max-w-2xl w-full mx-auto`. ⌘K chip remains on the right.
+
+### All Courses section
+
+- Container `max-w-6xl mx-auto px-6`.
+- Header row: "All Courses" (`text-display-2`) left, "View all courses →" (`text-body font-medium text-primary-500 hover:text-primary-600`) right.
+- Grid: `grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6`.
+- Three `CourseCard`s with custom logo SVGs, titles, descriptions, level, duration, module count matching the image:
+  1. Next.js for Production — "Build scalable, high-performance web applications with Next.js." — Intermediate — 18h 24m — 12 modules.
+  2. Docker Essentials — "Containerize applications and streamline your development workflow." — Beginner — 10h 12m — 8 modules.
+  3. TypeScript Deep Dive — "Go beyond the basics and write safer, more expressive code." — Intermediate — 14h 36m — 10 modules.
+
+### Footer banner + decoration
+
+- Banner: centred row with `Star` icon (`text-primary-500`, 16px) and "New courses and lessons added every week." (`text-body text-neutral-700`). `pt-16 pb-8`.
+- Chart decoration: full-width inline SVG at the very bottom, height ~120px, showing rounded orange bars of varying heights fading upward, using `primary-500` / `primary-400` / `primary-300`.
 
 ## Security considerations
 
-Nothing sensitive: no tokens, no env vars, no network calls, no user input leaves the browser, no
-server route. The page is fully static. The one rule to hold is that the placeholder data stays
-placeholder — no client-side fetch is introduced ahead of the server-side Sanity client.
+- Presentational only: no data fetch, no env vars, no tokens, no server/client boundary issues.
+- The search input is uncontrolled and does not submit anywhere; no XSS surface.
+- No `dangerouslySetInnerHTML`.
+
+## Accessibility
+
+- Semantic `<main>` and `<header>` regions.
+- Search input keeps its `<label className="sr-only">`.
+- Notification bell is a `<button>` with `aria-label`.
+- Avatar is decorative `aria-hidden` with visible initials.
+- Course cards are links with visible focus rings; the "View all courses" link is underlined on hover/focus via colour change.
 
 ## Acceptance criteria
 
-1. `/` renders the reference: header, hero (pill, heading, subtitle, CTA, search), divider,
-   All Courses section with three stacked cards, footer note, bar decoration.
-2. `/design-system` is visually unchanged.
-3. At 375px the page has no horizontal overflow and every section stays legible.
-4. Type check, lint and production build all pass.
-5. No `"use client"` anywhere in the new code; no new dependency in `package.json`.
+1. `http://localhost:3000/` reproduces `design/vertex-home.png`: header with logo + nav + bell/avatar, centred hero with eyebrow/headline/subheadline/CTA/search, three course cards, footer banner, orange chart decoration.
+2. Every colour, spacing value, and font choice uses the existing design tokens (no raw hex outside the logo SVG paths, which use the same orange).
+3. The existing `Navbar`, `Button`, `SearchInput`, `CourseCard`, and `Card` components remain reusable and typed; only additive changes are made.
+4. The page is responsive from 1440px down to 375px with no horizontal scroll and no overlapping elements.
+5. `npx tsc --noEmit`, `npm run lint`, and `npm run build` pass.
 
 ## Checks to run
 
-- `npx tsc --noEmit`
-- `npm run lint`
-- `npm run build`
-- `npm run dev` and view `/` and `/design-system`
+```
+npx tsc --noEmit
+npm run lint
+npm run build
+npm run dev
+```
 
 ## Manual test steps
 
 1. `npm run dev`, open `http://localhost:3000/`.
-2. Compare side by side with `design/vertex-home.png` top to bottom: header, hero, divider, cards,
-   footer note, bar decoration.
-3. Hover the CTA, "View all courses", the nav links and a card — colours shift, nothing jumps.
-4. Tab through the page: logo → Courses → My Learning → bell → avatar → CTA → search → card links,
-   each with a visible focus ring.
-5. Resize to 1440, 1024, 768 and 375 — check the striped gutters, the grid reflow, and that nothing
-   overflows horizontally.
-6. Open `http://localhost:3000/design-system` and confirm it looks the same as before.
+2. Hold `design/vertex-home.png` next to the browser and compare: header, hero, cards, footer banner, chart decoration.
+3. Tab through the page — header links, notification bell, CTA button, search input, course cards, and "View all courses" all show a visible focus ring.
+4. Hover the CTA — background darkens to `primary-600`.
+5. Resize to 768px and 375px — nav stays usable, hero text remains centred, cards stack to one column, no horizontal scrollbar.
+6. Confirm the headline renders in Playfair Display and body in Inter.

@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { type ReactNode } from "react";
+import { type ReactNode, cloneElement, isValidElement } from "react";
 
 type ButtonVariant = "primary" | "secondary" | "tertiary" | "text";
 type ButtonSize = "lg" | "md";
@@ -8,6 +8,7 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
   children: ReactNode;
+  asChild?: boolean;
 }
 
 const variantStyles: Record<ButtonVariant, string> = {
@@ -38,19 +39,31 @@ export function Button({
   className,
   disabled,
   children,
+  asChild = false,
   ...props
 }: ButtonProps) {
+  const classes = cn(
+    "inline-flex items-center justify-center gap-2",
+    "transition-colors duration-150",
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2",
+    "disabled:cursor-not-allowed disabled:pointer-events-none",
+    variantStyles[variant],
+    sizeStyles[size],
+    className
+  );
+
+  if (asChild && isValidElement(children)) {
+    const child = children as React.ReactElement<{ className?: string }>;
+    return cloneElement(children, {
+      className: cn(classes, child.props.className),
+      ...(disabled && { "aria-disabled": true, tabIndex: -1 }),
+      ...(props as object),
+    } as never);
+  }
+
   return (
     <button
-      className={cn(
-        "inline-flex items-center justify-center gap-2",
-        "transition-colors duration-150",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2",
-        "disabled:cursor-not-allowed disabled:pointer-events-none",
-        variantStyles[variant],
-        sizeStyles[size],
-        className
-      )}
+      className={classes}
       disabled={disabled}
       {...props}
     >
